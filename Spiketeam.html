@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Spiketeam</title>
+<meta name="claude:search" content="Spiketeam is a cooperative party game set in a clinical neurophysiology department, in the spirit of Spaceteam. A host screen shows a live EEG monitor and a QR code; crew members join on their phones, get control panels full of electrode, filter and photic-stimulation controls, and shout instructions at each other to finish a routine EEG, a sleep-deprived EEG and a neonatal aEEG night shift. It also plays solo on one screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a noisy, affectionate inside joke from the EEG lab — loud, chunky, quick to read across a room.
+   IDEA: the acquisition cart itself: a paper-white EEG monitor in an electrode-cap-blue housing, with hardware-style controls.
+   PICTURE: the scrolling 8-channel double-banana EEG with a little patient head wearing electrodes.
+   COLOUR and TYPE: cap blue field, paper-white monitor and black traces, coral alarm red, gel yellow; Rubik heavy for labels.
+   LAYOUT: host = monitor on top, crew/QR beside, own panel below; phone = order card, then a 2-column control panel. */
+:root{color-scheme:light dark;--cap:light-dark(#1d3fbf,#14286f);--cap2:light-dark(#2a52e0,#1c3792);--paper:light-dark(#fbfaf5,#0f1116);--trace:light-dark(#15171c,#d9e2ff);--grid:light-dark(#e7e3d6,#1c2130);--ink:#fff;--plast:light-dark(#f6f3ec,#e9e5dc);--pink:#ff4b3e;--gel:#ffd23f;--ok:#25c26e;--dark:#0c1233}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--cap);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none}
+button,input{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gel);outline-offset:2px}
+.hide{display:none!important}
+h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
+.btn{min-height:48px;padding:10px 20px;border:0;border-radius:14px;background:var(--gel);color:#1b1600;font-weight:800;font-size:17px;box-shadow:0 5px 0 #b38f00}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b38f00}
+.btn.alt{background:#fff;color:var(--dark);box-shadow:0 5px 0 #9aa6d6}
+.btn.red{background:var(--pink);color:#fff;box-shadow:0 5px 0 #a62a20}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ TITLE ============ -->
+<style>
+#title{min-height:100%;padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;gap:28px;align-content:start;max-width:1240px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:14px}
+.logo h1{font-size:clamp(44px,9vw,92px);font-weight:900;letter-spacing:-.02em}
+.logo svg{width:clamp(90px,16vw,170px);height:auto}
+.sub{font-size:clamp(17px,2.2vw,22px);max-width:60ch;opacity:.92}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.lv{background:var(--plast);color:var(--dark);border:0;border-radius:20px;padding:18px;text-align:left;box-shadow:0 8px 0 rgba(0,0,0,.25);display:grid;gap:6px;position:relative}
+.lv[aria-pressed=true]{outline:5px solid var(--gel)}
+.lv .n{font-weight:900;font-size:13px;color:var(--cap2)}
+.lv h3{font-size:24px}
+.lv p{margin:0;font-size:15px;opacity:.8}
+.lv .when{font-weight:700;font-size:14px;color:#a62a20}
+.go{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.joinrow{display:flex;gap:8px;align-items:center}
+.joinrow input{width:8.5em;min-height:48px;border-radius:12px;border:0;padding:0 12px;font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;font-size:15px}
+.how div{background:rgba(255,255,255,.1);border-radius:16px;padding:14px 16px}
+.how b{display:block;font-size:17px;margin-bottom:2px}
+.fine{font-size:13px;opacity:.75;max-width:80ch}
+</style>
+<section id="title">
+  <div class="logo">
+    <svg viewBox="0 0 170 80" aria-hidden="true"><path d="M2 50 H40 L48 44 L56 54 L64 46 L72 50 L80 50 L88 6 L96 74 L104 38 L112 52 L120 50 H168" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="88" cy="6" r="5" fill="var(--pink)"/></svg>
+    <h1>Spiketeam</h1>
+  </div>
+  <p class="sub">The cooperative shouting game of Clinical Neurophysiology. Your controls are on your screen, but your orders mostly need someone else's buttons. Glue electrodes, coach the hyperventilation, survive the photic stimulation. Then fika.</p>
+  <div class="levels" id="levels"></div>
+  <div class="go">
+    <button class="btn" id="bSolo">Solo shift</button>
+    <button class="btn alt" id="bHost">Host a crew (QR code)</button>
+    <div class="joinrow"><input id="jCode" maxlength="4" placeholder="CODE" aria-label="Game code"><button class="btn alt" id="bJoin">Join</button></div>
+  </div>
+  <div class="how">
+    <div><b>1. One big screen</b>Open this on a laptop or the conference-room TV and press Host. It shows the EEG monitor and a QR code.</div>
+    <div><b>2. Phones scan in</b>Each colleague scans the code and gets their own control panel. 2 to 6 players is the sweet spot.</div>
+    <div><b>3. Shout!</b>When an order appears, find out who has that control. Missed orders ruin the signal quality. Zero quality: the recording is uninterpretable.</div>
+  </div>
+  <p class="fine">Phones connect to the host screen over the internet. Some strict hospital Wi-Fi networks block this, so try mobile data if joining fails. The photic stimulation lamp in the game is deliberately toned down to a slow, low-contrast pulse.</p>
+</section>
+
+<!-- ============ HOST / SOLO ============ -->
+<style>
+#host{min-height:100%;padding:12px max(2vw,10px) 24px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,460px);grid-template-areas:"hud hud" "mon pan" "side pan";max-width:1500px;margin:0 auto;align-items:start}
+.hud{grid-area:hud;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.hud h2{font-size:22px;font-weight:900}
+.hud .ph{font-weight:700;opacity:.9}
+.meter{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.meter i{display:block;width:clamp(90px,14vw,180px);height:14px;border-radius:7px;background:rgba(0,0,0,.3);overflow:hidden}
+.meter i b{display:block;height:100%;width:50%;background:var(--ok);border-radius:7px;transition:width .3s}
+.hud .sp{flex:1}
+.mini{min-height:40px;padding:6px 14px;font-size:14px;border-radius:10px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#monWrap{grid-area:mon;position:relative;background:var(--paper);border-radius:22px;border:10px solid var(--dark);box-shadow:0 10px 0 rgba(0,0,0,.25);overflow:hidden;height:clamp(280px,60vh,640px)}
+#mon{position:absolute;inset:0;width:100%;height:100%}
+#head{position:absolute;right:12px;top:10px;width:clamp(80px,11vw,130px);height:auto}
+#ptTag{position:absolute;left:12px;bottom:10px;background:var(--dark);color:#fff;padding:6px 12px;border-radius:10px;font-size:13px;max-width:70%}
+#ptTag b{display:block;font-size:15px}
+#lamp{position:absolute;right:calc(clamp(80px,11vw,130px) + 26px);top:18px;width:42px;height:42px;border-radius:50%;background:radial-gradient(#fff8c9,#ffd23f 60%,#c99a00);box-shadow:0 0 0 4px var(--dark);opacity:.25}
+#side{grid-area:side;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start}
+#qr{max-width:260px;margin:0 auto}
+.card{background:var(--plast);color:var(--dark);border-radius:20px;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.22)}
+.card h3{font-size:19px;margin-bottom:8px}
+#qr{background:#fff;border-radius:12px;padding:8px;aspect-ratio:1;display:grid;place-items:center}
+#qr svg{width:100%;height:100%}
+.code{font-size:40px;font-weight:900;letter-spacing:.12em;text-align:center;color:var(--cap)}
+.url{font-size:12px;word-break:break-all;opacity:.7;text-align:center}
+#crew{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#crew li{display:flex;align-items:center;gap:8px;font-weight:600}
+.badge{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--cap);color:#fff;white-space:nowrap}
+.wait{opacity:.5}
+#pan{grid-area:pan}
+#pan .ctl{min-height:84px}
+@media(max-width:600px){#monWrap{height:clamp(200px,36vh,320px)}}
+@media(max-width:860px){#host{grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "mon" "pan" "side"}}
+</style>
+<section id="host" class="hide">
+  <div class="hud">
+    <h2 id="hLv">Routine EEG</h2>
+    <span class="ph" id="hPh">Lobby</span>
+    <span class="meter">Signal quality <i><b id="hSq"></b></i></span>
+    <span class="meter">Protocol <i><b id="hPr" style="background:var(--gel)"></b></i></span>
+    <span class="sp"></span>
+    <span class="meter" id="hScore">0 pts</span>
+    <button class="btn alt mini" id="bMute">Sound on</button>
+    <button class="btn alt mini" id="bQuit">End shift</button>
+  </div>
+  <div id="monWrap">
+    <canvas id="mon"></canvas>
+    <div id="lamp"></div>
+    <svg id="head" viewBox="0 0 120 130" aria-hidden="true">
+      <ellipse cx="60" cy="70" rx="46" ry="52" fill="#f3c9a8" stroke="#0c1233" stroke-width="4"/>
+      <path d="M16 58 Q20 12 60 14 Q100 12 104 58" fill="var(--cap)" stroke="#0c1233" stroke-width="4"/>
+      <g id="elec" fill="#25c26e" stroke="#0c1233" stroke-width="2"><circle cx="30" cy="40" r="5"/><circle cx="60" cy="24" r="5"/><circle cx="90" cy="40" r="5"/><circle cx="44" cy="30" r="5"/><circle cx="76" cy="30" r="5"/><circle cx="60" cy="46" r="5"/></g>
+      <g id="eyesO" fill="#0c1233"><circle cx="44" cy="72" r="5"/><circle cx="76" cy="72" r="5"/></g>
+      <g id="eyesC" stroke="#0c1233" stroke-width="4" stroke-linecap="round"><path d="M37 73 Q44 78 51 73"/><path d="M69 73 Q76 78 83 73"/></g>
+      <path id="mouth" d="M48 98 Q60 104 72 98" fill="none" stroke="#0c1233" stroke-width="4" stroke-linecap="round"/>
+      <ellipse id="mouthO" cx="60" cy="100" rx="8" ry="9" fill="#0c1233"/>
+      <text id="zzz" x="94" y="22" font-size="22" font-weight="900" fill="#0c1233">Zzz</text>
+    </svg>
+    <div id="ptTag"><b id="ptName"></b><span id="ptWhy"></span></div>
+  </div>
+  <aside id="side">
+    <div class="card" id="lobbyCard">
+      <h3>Scan to join the crew</h3>
+      <div id="qr"></div>
+      <div class="code" id="code"></div>
+      <div class="url" id="url"></div>
+    </div>
+    <div class="card">
+      <h3>Crew on shift</h3>
+      <ul id="crew"></ul>
+      <button class="btn" id="bStart" style="margin-top:12px;width:100%">Start shift</button>
+      <p class="fine" id="netMsg" style="margin:8px 0 0"></p>
+    </div>
+  </aside>
+  <div id="pan"></div>
+</section>
+
+<!-- ============ PLAYER / PANEL ============ -->
+<style>
+.station{display:grid;gap:12px;max-width:760px;margin:0 auto}
+.order{background:var(--plast);color:var(--dark);border-radius:20px;padding:14px 16px 12px;box-shadow:0 8px 0 rgba(0,0,0,.22);min-height:104px;display:grid;gap:8px;align-content:start;position:relative}
+.order small{font-weight:800;font-size:13px;color:var(--cap2)}
+.order .txt{font-size:clamp(21px,4.4vw,28px);font-weight:800;line-height:1.12}
+.timer{height:10px;border-radius:5px;background:#ddd6c6;overflow:hidden}
+.timer b{display:block;height:100%;width:100%;background:var(--cap2)}
+.order.hot .timer b{background:var(--pink)}
+.order.flashok{animation:fok .5s}
+.order.flashno{animation:fno .5s}
+@keyframes fok{0%{background:var(--ok)}}
+@keyframes fno{0%,40%{background:var(--pink)}}
+.emerg{background:var(--pink);color:#fff;border-radius:18px;padding:12px 16px;font-weight:900;font-size:clamp(18px,3.6vw,24px);display:grid;gap:6px;box-shadow:0 6px 0 #a62a20;animation:wob .6s infinite alternate}
+.emerg .timer{background:rgba(255,255,255,.35)}.emerg .timer b{background:#fff}
+@keyframes wob{to{transform:rotate(-.6deg) scale(1.01)}}
+.panel{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border-radius:22px;background:var(--dark);box-shadow:inset 0 0 0 3px rgba(255,255,255,.08);transition:transform .6s}
+.panel.tilt{transform:rotate(7deg) scale(.96)}
+.ctl{border:0;border-radius:16px;background:var(--plast);color:var(--dark);padding:10px;min-height:96px;display:grid;gap:8px;align-content:space-between;text-align:left;box-shadow:0 6px 0 #a9a393;font-weight:700;font-size:15px;line-height:1.15}
+.ctl .nm{font-weight:800}
+.ctl.b{background:linear-gradient(#fff,#ece7dc);align-content:center;justify-items:center;text-align:center}
+.ctl.b .cap{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7f,var(--pink) 55%,#a62a20);box-shadow:0 4px 0 #6d1b14}
+.ctl.b:active{transform:translateY(4px);box-shadow:0 2px 0 #a9a393}
+.ctl.b:active .cap{box-shadow:0 1px 0 #6d1b14;transform:translateY(3px)}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.sw i{position:relative;width:58px;height:32px;border-radius:16px;background:#9b9586;transition:background .15s}
+.sw i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.3);transition:left .15s}
+.ctl.on .sw i{background:var(--ok)}.ctl.on .sw i::after{left:30px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:44px;min-width:44px;padding:4px 6px;border:0;border-radius:10px;background:#ddd6c6;color:var(--dark);font-weight:800;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--cap2);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.ctl.c{grid-column:span 2}
+.goo{position:absolute;z-index:3;border:0;padding:0;background:none;width:70%;left:15%;top:20%}
+.goo svg{width:100%;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+.goo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;color:#6b5600;font-size:15px}
+.fxmsg{font-weight:800;color:var(--gel);text-align:center;font-size:15px;min-height:1.2em}
+.pin{display:flex;align-items:center;gap:14px;background:var(--gel);color:#1b1600;border-radius:18px;padding:10px 14px;border:0;width:100%;text-align:left;font-weight:800;font-size:17px;box-shadow:0 6px 0 #b38f00}
+.pin:active{transform:translateY(3px);box-shadow:0 3px 0 #b38f00}
+.pin svg{width:60px;height:60px;flex:none;transition:transform .25s}
+.pin .bm{flex:1;display:grid;gap:4px}
+.pin .bm i{display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.18);overflow:hidden}
+.pin .bm b{display:block;height:100%;background:var(--cap2)}
+#player{min-height:100%;padding:12px 12px 28px}
+.pstat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:14px;max-width:760px;margin:0 auto 10px}
+.pstat .sp{flex:1}
+.join{max-width:480px;margin:8vh auto 0;display:grid;gap:16px}
+.join input{min-height:52px;border-radius:14px;border:0;padding:0 14px;font-size:18px;font-weight:600}
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.roles button{border:0;border-radius:10px;min-height:44px;padding:6px 12px;font-weight:700;background:rgba(255,255,255,.15);color:#fff}
+.roles button[aria-pressed=true]{background:var(--gel);color:#1b1600}
+.big{font-size:clamp(28px,6vw,44px);font-weight:900}
+</style>
+<section id="player" class="hide">
+  <div id="pJoin" class="join">
+    <div class="logo"><h1 class="big">Spiketeam</h1></div>
+    <p class="sub" id="pCodeLine"></p>
+    <label for="pName" style="font-weight:700">Your name on the crew</label>
+    <input id="pName" maxlength="16" autocomplete="off">
+    <div style="font-weight:700">Your role</div>
+    <div class="roles" id="pRoles"></div>
+    <button class="btn" id="bScrub">Scrub in</button>
+    <p class="fine" id="pMsg"></p>
+  </div>
+  <div id="pGame" class="hide">
+    <div class="pstat"><span id="pWho"></span><span class="sp"></span><span id="pPh"></span><span class="meter"><i style="width:90px"><b id="pSq"></b></i></span></div>
+    <div id="pStation"></div>
+  </div>
+</section>
+
+<!-- ============ OVERLAY ============ -->
+<style>
+#ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,10,30,.72)}
+#ov .box{background:var(--plast);color:var(--dark);border-radius:26px;padding:clamp(20px,4vw,36px);max-width:620px;width:100%;display:grid;gap:12px;box-shadow:0 12px 0 rgba(0,0,0,.3);max-height:92vh;overflow:auto}
+#ov .k{font-weight:800;color:var(--cap2);font-size:14px}
+#ov h2{font-size:clamp(28px,5vw,42px);font-weight:900}
+#ov p{margin:0;font-size:17px}
+.report{background:#fff;border:2px dashed #c9c2b0;border-radius:14px;padding:14px;font-size:15px;display:grid;gap:6px}
+.report b{color:var(--cap2)}
+.rank{font-size:22px;font-weight:900;color:#a62a20}
+</style>
+<div id="ov" class="hide"><div class="box" id="ovBox"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+// ===================== CONFIG =====================
+const ROLES = ['BMA','Undersköterska','AT-läkare','ST-läkare','Överläkare','Ingenjör','Kurator of Artefacts'];
+const NAMES = ['Lena','Mats','Birgitta','Johan','Anna','Per','Karin','Sven','Elin','Ahmed','Maja','Lars'];
+
+// control: n name, t type b|t|c, o options, i instruction text (b: string, t: [off,on], c: template with %), p phases ('*' or digits), fx effect
+const LV = [
+ {n:'Routine EEG',when:'Tuesday 08:15',pt:'Bengt, 67',why:'Referral: "Spells? Dizzy? EEG pls."',base:12500,mode:'eeg',
+  ph:[
+   {n:'Electrode application',tip:'Measure nasion to inion. Ten20 is not hair gel, Bengt.',st:{eyes:0,slow:0,arte:.5}},
+   {n:'Resting recording',tip:'Alternate "Blunda!" and "Öppna ögonen!". Keep Bengt awake. It is not a sleep EEG.',st:{eyes:1}},
+   {n:'Hyperventilation',tip:'3 minutes of deep breathing. Everyone tap the pinwheel to keep Bengt blowing!',st:{eyes:1},hv:1},
+   {n:'Photic stimulation',tip:'Flash frequencies up and down. Watch for a photoparoxysmal response.',st:{eyes:1,photic:1}},
+   {n:'Wrap-up',tip:'Electrodes off, paste out of the hair, preliminary assessment, fika.',st:{eyes:0}}],
+  em:[
+   {p:0,x:'Bengt scratched off T4!',c:'Re-gel T4'},
+   {p:0,x:'The cap is sliding off Bengt\'s head!',c:'Cap size',v:'L'},
+   {p:1,x:'Bengt\'s phone is ringing (Nokia tune)!',c:'Bengt\'s phone'},
+   {p:1,x:'Bengt is snoring. This is NOT a sleep EEG!',c:'Nudge Bengt'},
+   {p:'*',x:'SPIKE in T3! Somebody mark it!',c:'Mark event'},
+   {p:2,x:'Bengt has tingling fingers and is panicking!',c:'Reassure'},
+   {p:3,x:'Photoparoxysmal response! STOP!',c:'STOP stimulation'},
+   {p:4,x:'Next patient is already in the corridor!',c:'Next patient'}],
+  ctl:[
+   {n:'Mark event',t:'b',i:'Mark an event',p:'*',fx:'mark'},
+   {n:'Sensitivity µV/mm',t:'c',o:['5','7','10','15'],i:'Set sensitivity to % µV/mm',p:'1234'},
+   {n:'Notch 50 Hz',t:'t',i:['Notch filter OFF (purist mode)','Notch filter ON'],p:'*',fx:'notch'},
+   {n:'Montage',t:'c',o:['Banana','Referential','Transverse'],i:'Switch montage to %',p:'1234'},
+   {n:'Video',t:'t',i:['Stop the video','Start the video recording'],p:'*'},
+   {n:'Coffee machine',t:'t',i:['Coffee machine OFF','Coffee machine ON'],p:'*'},
+   {n:'Annotate artefact',t:'b',i:'Annotate: "artefact, probably"',p:'*'},
+   {n:'Pillow',t:'b',i:'Fluff Bengt\'s pillow',p:'*'},
+   {n:'Doctor\'s door',t:'t',i:['Close the doctor\'s door','Open the doctor\'s door'],p:'*'},
+   {n:'Timebase mm/s',t:'c',o:['15','30'],i:'Set timebase to % mm/s',p:'1234'},
+   {n:'Time constant s',t:'c',o:['0.1','0.3','1.0'],i:'Set time constant to % s',p:'1234'},
+   {n:'Tape measure',t:'b',i:'Measure nasion to inion',p:'0'},
+   {n:'Red pencil',t:'b',i:'Mark Cz with the red pencil',p:'0'},
+   {n:'NuPrep',t:'b',i:'Scrub the skin with NuPrep',p:'0'},
+   {n:'Ten20 paste',t:'b',i:'Squeeze out the Ten20 paste',p:'04'},
+   {n:'Cap size',t:'c',o:['S','M','L','XL'],i:'Swap to cap size %',p:'0'},
+   {n:'Re-gel T4',t:'b',i:'Re-gel T4',p:'01'},
+   {n:'Impedance check',t:'b',i:'Run the impedance check',p:'01'},
+   {n:'Ear clips A1/A2',t:'t',i:['Remove the ear clips','Clip on A1 and A2'],p:'0'},
+   {n:'Comb',t:'b',i:'Part the hair at C3',p:'0'},
+   {n:'"Blunda!"',t:'b',i:'Say "Blunda!" (eyes closed)',p:'13',fx:'eyesC'},
+   {n:'"Öppna ögonen!"',t:'b',i:'Say "Öppna ögonen!" (eyes open)',p:'13',fx:'eyesO'},
+   {n:'Count backwards',t:'b',i:'Ask Bengt to count back from 100',p:'1'},
+   {n:'Nudge Bengt',t:'b',i:'Nudge Bengt awake',p:'12',fx:'wake'},
+   {n:'Blanket',t:'t',i:['Take the blanket off Bengt','Tuck Bengt into a blanket'],p:'1'},
+   {n:'Chewing gum',t:'b',i:'Confiscate Bengt\'s chewing gum',p:'1'},
+   {n:'Bengt\'s phone',t:'b',i:'Silence Bengt\'s phone',p:'1'},
+   {n:'HV stopwatch',t:'t',i:['Stop the HV stopwatch','Start the HV stopwatch'],p:'2'},
+   {n:'Coach',t:'b',i:'Shout "Djupare! Deeper!"',p:'2'},
+   {n:'Paper bag',t:'b',i:'Hide the paper bag',p:'2'},
+   {n:'Reassure',t:'b',i:'Reassure Bengt: tingling is normal',p:'2'},
+   {n:'Water',t:'b',i:'Hand Bengt a cup of water',p:'24'},
+   {n:'HV minute',t:'c',o:['1','2','3'],i:'Log HV minute %',p:'2'},
+   {n:'Photic lamp',t:'t',i:['Photic lamp OFF','Photic lamp ON'],p:'3',fx:'photic'},
+   {n:'Flash rate Hz',t:'c',o:['3','6','14','20','30'],i:'Set flash rate to % Hz',p:'3',fx:'hz'},
+   {n:'Lamp distance cm',t:'c',o:['20','30','40'],i:'Move the lamp to % cm',p:'3'},
+   {n:'Sunglasses',t:'b',i:'Put on your own sunglasses',p:'3'},
+   {n:'STOP stimulation',t:'b',i:'Press STOP STIMULATION',p:'3',fx:'stop'},
+   {n:'Remove electrodes',t:'b',i:'Peel off the electrodes',p:'4'},
+   {n:'Shampoo',t:'b',i:'Wash the Ten20 out of Bengt\'s hair',p:'4'},
+   {n:'Assessment',t:'c',o:['Normal','Abnormal','¯\\_(ツ)_/¯'],i:'Pre-assess the EEG as %',p:'4'},
+   {n:'Next patient',t:'b',i:'Call in the next patient',p:'4'},
+   {n:'Kanelbulle',t:'b',i:'Claim the last kanelbulle',p:'4'}]},
+ {n:'Sleep-deprived EEG',when:'Wednesday 07:00',pt:'Saga, 19',why:'Slept 2 hours. Extremely grumpy.',base:11000,mode:'eeg',
+  ph:[
+   {n:'Glue her while she\'s awake',tip:'Saga must NOT fall asleep in the chair. Keep talking.',st:{eyes:0,arte:.5}},
+   {n:'Lights out: let her sleep',tip:'Now she SHOULD sleep. Dim lights, whisper, admire the spindles.',st:{eyes:1,sleep:1,light:0}},
+   {n:'Arousal and hyperventilation',tip:'Wake her gently, then 3 minutes of breathing. Pinwheel!',st:{eyes:1},hv:1},
+   {n:'Photic, half asleep',tip:'Flash away. She may doze off again.',st:{eyes:1,photic:1}}],
+  em:[
+   {p:0,x:'Saga is nodding off in the chair!',c:'Wake Saga'},
+   {p:1,x:'A cleaner with a vacuum cleaner outside!',c:'Door sign',v:1},
+   {p:1,x:'The room light is on! Lights OFF!',c:'Room light',v:0},
+   {p:'*',x:'Spike-wave burst! Mark it!',c:'Mark event'},
+   {p:2,x:'Saga fell asleep mid-hyperventilation!',c:'Wake Saga'},
+   {p:3,x:'Photoparoxysmal response! STOP!',c:'STOP stimulation'}],
+  ctl:[
+   {n:'Mark event',t:'b',i:'Mark an event',p:'*',fx:'mark'},
+   {n:'Sensitivity µV/mm',t:'c',o:['7','10','15','20'],i:'Set sensitivity to % µV/mm',p:'123'},
+   {n:'Notch 50 Hz',t:'t',i:['Notch filter OFF','Notch filter ON'],p:'*',fx:'notch'},
+   {n:'Montage',t:'c',o:['Banana','Referential','Transverse'],i:'Switch montage to %',p:'123'},
+   {n:'Video',t:'t',i:['Stop the video','Start the video recording'],p:'*'},
+   {n:'Coffee machine',t:'t',i:['Coffee machine OFF','Coffee machine ON'],p:'*'},
+   {n:'Annotate artefact',t:'b',i:'Annotate: "artefact, probably"',p:'*'},
+   {n:'Own coffee',t:'b',i:'Drink YOUR coffee (07:00, after all)',p:'*'},
+   {n:'Wake Saga',t:'b',i:'Wake Saga up',p:'023',fx:'wake'},
+   {n:'Energy drink',t:'b',i:'Confiscate Saga\'s energy drink',p:'0'},
+   {n:'Small talk',t:'b',i:'Ask Saga about her TikTok',p:'0'},
+   {n:'NuPrep',t:'b',i:'Scrub the skin with NuPrep',p:'0'},
+   {n:'Ten20 paste',t:'b',i:'Squeeze out the Ten20 paste',p:'0'},
+   {n:'Cap size',t:'c',o:['S','M','L'],i:'Swap to cap size %',p:'0'},
+   {n:'Impedance check',t:'b',i:'Run the impedance check',p:'01'},
+   {n:'Re-gel O1',t:'b',i:'Re-gel O1',p:'01'},
+   {n:'Room light',t:'t',i:['Room light OFF','Room light ON'],p:'1',fx:'light'},
+   {n:'Whisper',t:'b',i:'Whisper "sov gott"',p:'1'},
+   {n:'Sleep stage',t:'c',o:['W','N1','N2','N3'],i:'Score the sleep stage as %',p:'1'},
+   {n:'Vertex wave',t:'b',i:'Mark a vertex wave',p:'1'},
+   {n:'Spindle',t:'b',i:'Admire a sleep spindle',p:'1'},
+   {n:'Door sign',t:'t',i:['Take down the door sign','Hang the "SLEEPING PATIENT" sign'],p:'1'},
+   {n:'Blanket',t:'t',i:['Blanket off','Tuck Saga into a blanket'],p:'1'},
+   {n:'HV stopwatch',t:'t',i:['Stop the HV stopwatch','Start the HV stopwatch'],p:'2'},
+   {n:'Coach',t:'b',i:'Shout "Djupare! Deeper!"',p:'2'},
+   {n:'Lights up',t:'b',i:'Raise the lights slowly',p:'2'},
+   {n:'HV minute',t:'c',o:['1','2','3'],i:'Log HV minute %',p:'2'},
+   {n:'Photic lamp',t:'t',i:['Photic lamp OFF','Photic lamp ON'],p:'3',fx:'photic'},
+   {n:'Flash rate Hz',t:'c',o:['3','6','14','20','30'],i:'Set flash rate to % Hz',p:'3',fx:'hz'},
+   {n:'"Blunda!"',t:'b',i:'Say "Blunda!" (eyes closed)',p:'3',fx:'eyesC'},
+   {n:'"Öppna ögonen!"',t:'b',i:'Say "Öppna ögonen!"',p:'3',fx:'eyesO'},
+   {n:'STOP stimulation',t:'b',i:'Press STOP STIMULATION',p:'3',fx:'stop'}]},
+ {n:'Neonatal aEEG',when:'Night shift 03:12',pt:'Baby Nilsson, 2 days',why:'NICU: "Twitchy? aEEG please."',base:10500,mode:'aeeg',
+  ph:[
+   {n:'Hydrogel electrodes on a tiny head',tip:'Gently. Very gently. Do not wake the baby (or the parents).',st:{arte:.5}},
+   {n:'Background assessment',tip:'Score the trend: margins, continuity, sleep-wake cycling.',st:{}},
+   {n:'Cot-side chaos',tip:'Nappy change, feeding, kangaroo care. Mark every artefact.',st:{arte:.6}},
+   {n:'Seizure watch',tip:'Look for the saw-tooth. Check the raw EEG, not just the trend!',st:{sz:1}}],
+  em:[
+   {p:'*',x:'The baby kicked off an electrode!',c:'Hydrogel electrode'},
+   {p:'12',x:'The monitor alarm beeps... AGAIN.',c:'Silence alarm'},
+   {p:'23',x:'The parents found Dr Google!',c:'Reassure parents'},
+   {p:3,x:'Saw-tooth rise on the trend! Seizure?',c:'Mark seizure'},
+   {p:3,x:'It\'s 03:40. Page the neonatologist!',c:'Page neonatologist'}],
+  ctl:[
+   {n:'Mark event',t:'b',i:'Mark an event',p:'*',fx:'mark'},
+   {n:'Hydrogel electrode',t:'b',i:'Re-stick the hydrogel electrode',p:'*'},
+   {n:'Impedance check',t:'b',i:'Run the impedance check',p:'*'},
+   {n:'Incubator porthole',t:'t',i:['Close the incubator porthole','Open the incubator porthole'],p:'*'},
+   {n:'Night coffee',t:'b',i:'Drink the cold coffee from 01:00',p:'*'},
+   {n:'Pacifier',t:'b',i:'Offer the pacifier',p:'*'},
+   {n:'Head size cm',t:'c',o:['32','34','36'],i:'Measure head circumference: % cm',p:'0'},
+   {n:'Channel',t:'c',o:['C3–C4','P3–P4','Cross'],i:'Choose the % channel',p:'01'},
+   {n:'Swaddle',t:'b',i:'Swaddle the baby',p:'0'},
+   {n:'Tiny cap',t:'b',i:'Put on the tiny knitted hat',p:'0'},
+   {n:'Background',t:'c',o:['CNV','DNV','BS','FT'],i:'Classify background as %',p:'1'},
+   {n:'Upper margin µV',t:'c',o:['5','10','25','50'],i:'Upper margin is % µV',p:'1'},
+   {n:'Sleep-wake cycling',t:'t',i:['No sleep-wake cycling','Sleep-wake cycling present'],p:'1'},
+   {n:'Trend scale',t:'c',o:['3 h','6 h','12 h'],i:'Show a % trend',p:'123'},
+   {n:'Nappy change',t:'b',i:'Mark the nappy-change artefact',p:'2'},
+   {n:'Feeding',t:'b',i:'Mark the feeding artefact',p:'2'},
+   {n:'Kangaroo care',t:'t',i:['Back to the incubator','Start kangaroo care'],p:'2'},
+   {n:'Let the nurse in',t:'b',i:'Let the nurse in',p:'2'},
+   {n:'Silence alarm',t:'b',i:'Silence the monitor alarm',p:'123'},
+   {n:'Reassure parents',t:'b',i:'Reassure the parents',p:'23'},
+   {n:'Mark seizure',t:'b',i:'Mark a seizure',p:'3'},
+   {n:'Raw EEG',t:'b',i:'Check the raw EEG, not just the trend',p:'3'},
+   {n:'Video',t:'t',i:['Stop the video','Start the video'],p:'3'},
+   {n:'Page neonatologist',t:'b',i:'Page the neonatologist',p:'3'}]}
+];
+LV.forEach(L=>{L.ctl.forEach((c,i)=>c.k=i);L.ix={};L.ctl.forEach(c=>L.ix[c.n]=c.k)});
+
+// ===================== HELPERS =====================
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>performance.now();
+const clean=s=>String(s??'').replace(/[^\p{L}\p{N} .\-'_]/gu,'').slice(0,16);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function show(id){for(const s of ['title','host','player'])$('#'+s).classList.toggle('hide',s!==id)}
+function ov(html){const o=$('#ov');if(html==null){o.classList.add('hide');return}$('#ovBox').innerHTML=html;o.classList.remove('hide')}
+
+// ===================== SOUND =====================
+let AC=null,muted=ls.get('st-mute')==='1';
+function beep(seq){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;seq.forEach(([f,d,st,type])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+st);g.gain.exponentialRampToValueAtTime(.08,t0+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+st+d);o.connect(g).connect(AC.destination);o.start(t0+st);o.stop(t0+st+d+.02)})}catch(e){}}
+const SFX={ok:()=>beep([[660,.09,0],[990,.12,.08]]),no:()=>beep([[140,.35,0,'sawtooth']]),em:()=>beep([[880,.15,0],[660,.15,.16],[880,.15,.32],[660,.15,.48]]),ph:()=>beep([[523,.12,0,'triangle'],[659,.12,.12,'triangle'],[784,.2,.24,'triangle']]),tap:()=>beep([[400+Math.random()*200,.04,0,'triangle']])};
+
+// ===================== NETWORK =====================
+// Two transports behind one tiny interface {presence(obj), onPeers(fn)}:
+//  - inside Claude: the artifact "room" capability
+//  - anywhere else: PeerJS (WebRTC); the host screen is the hub, phones connect to it
+let roomNS=null,net=null,myPeer=null;
+const inClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
+async function connect(code,isHost){
+  if(inClaude()){
+    try{
+      roomNS=await Promise.race([window.claude.use('room'),new Promise(r=>setTimeout(()=>r(null),15000))]);
+      if(!roomNS)return false;
+      net=await roomNS.join('spike-'+code.toLowerCase());
+      return true;
+    }catch(e){net=null;return false}
+  }
+  if(typeof window.Peer!=='function')return false;
+  try{net=await (isHost?peerHost(code):peerJoin(code));return !!net}catch(e){net=null;return e&&e.type==='unavailable-id'?'taken':false}
+}
+const PID=c=>'spiketeam-v1-'+c.toLowerCase();
+function hub(selfId){
+  // fakes the room's onPeers snapshots from PeerJS connections
+  const others=new Map(),fns=[];let pending=[];
+  const snap=()=>[{peer:selfId,sameTab:true,presence:{}},...[...others].map(([id,o])=>({peer:id,sameTab:false,presence:o.p}))];
+  const fire=(left)=>{const ch={peers:snap(),joined:[],updated:[],left:left||[]};fns.forEach(f=>{try{f(ch)}catch(e){console.error(e)}})};
+  return {others,fire,onPeers(f){fns.push(f);setTimeout(()=>f({peers:snap(),joined:[],updated:[],left:[]}),0);return()=>{}}};
+}
+function peerHost(code){
+  return new Promise((res,rej)=>{
+    const peer=new Peer(PID(code));let H=null;
+    peer.on('open',id=>{H=hub(id);
+      peer.on('connection',c=>{
+        c.on('open',()=>{H.others.set(c.peer,{c,p:{}});H.fire()});
+        c.on('data',d=>{if(d&&typeof d==='object'){const o=H.others.get(c.peer);if(o){o.p=d;H.fire()}}});
+        const gone=()=>{if(H.others.delete(c.peer))H.fire([{peer:c.peer}])};
+        c.on('close',gone);c.on('error',gone);
+      });
+      peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+      res({presence(obj){for(const {c} of H.others.values())if(c.open)try{c.send(obj)}catch(e){}return Promise.resolve()},onPeers:H.onPeers});
+    });
+    peer.on('error',e=>{if(!H)rej(e)});
+  });
+}
+function peerJoin(code){
+  return new Promise((res,rej)=>{
+    const peer=new Peer();let H=null,c=null,last=null,tries=0,done=false;
+    const hostId=PID(code);
+    const dial=()=>{
+      c=peer.connect(hostId,{reliable:true});
+      c.on('open',()=>{tries=0;H.others.set(hostId,{c,p:{}});if(last)c.send(last);H.fire();if(!done){done=true;res(api)}});
+      c.on('data',d=>{if(d&&typeof d==='object'){const o=H.others.get(hostId);if(o){o.p=d;H.fire()}}});
+      c.on('close',()=>{if(H.others.delete(hostId))H.fire([{peer:hostId}]);if(tries++<20)setTimeout(dial,2000)});
+    };
+    const api={presence(obj){last=obj;if(c&&c.open)try{c.send(obj)}catch(e){}return Promise.resolve()},onPeers:f=>H.onPeers(f)};
+    peer.on('open',id=>{H=hub(id);dial();setTimeout(()=>{if(!done)rej({type:'no-host'})},12000)});
+    peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!done)rej({type:'no-host'})}else if(!H)rej(e)});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  });
+}
+function shareBase(){
+  if(inClaude())return 'https://claude.ai/artifact/51uSuQzGyWx7b15MQn2zYZ';
+  if(location.protocol==='file:')return '';
+  return location.href.split('#')[0];
+}
+const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const mkCode=()=>Array.from({length:4},()=>rnd(CODECH.split(''))).join('');
+
+// ===================== PANEL RENDERER (shared) =====================
+// view: {L, pn:[[c,v]], ins:{id,x,r,d}|null, em:{...}|null, fx:{id,k}|null, hv, br, st}
+function Station(root,onAct,onBlow){
+  root.innerHTML=`<div class="station"><div class="emerg hide"><span class="ex"></span><div class="timer"><b></b></div></div>
+   <div class="order"><small>YOUR ORDER</small><div class="txt">Waiting…</div><div class="timer"><b></b></div></div>
+   <button class="pin hide" type="button"><svg viewBox="0 0 60 60"><g fill="#ff4b3e" stroke="#1b1600" stroke-width="2"><path d="M30 30 L30 4 Q44 10 30 30"/><path d="M30 30 L56 30 Q50 44 30 30" fill="#1d3fbf"/><path d="M30 30 L30 56 Q16 50 30 30"/><path d="M30 30 L4 30 Q10 16 30 30" fill="#1d3fbf"/></g><circle cx="30" cy="30" r="4" fill="#1b1600"/></svg><span class="bm">Tap fast: keep the patient blowing!<i><b></b></i></span></button>
+   <div class="fxmsg"></div><div class="panel"></div></div>`;
+  const P=root.querySelector('.panel'),O=root.querySelector('.order'),E=root.querySelector('.emerg'),pin=root.querySelector('.pin'),fxm=root.querySelector('.fxmsg');
+  let sig='',vals={},touched={},insId=null,insEnd=0,insDur=1,emId=null,emEnd=0,emDur=1,fxId=null,spin=0,L=null;
+  pin.addEventListener('click',()=>{spin+=60;pin.querySelector('svg').style.transform=`rotate(${spin}deg)`;SFX.tap();onBlow()});
+  P.addEventListener('click',e=>{
+    const g=e.target.closest('.goo');if(g){g.dataset.n=(+g.dataset.n||0)+1;g.style.opacity=1-g.dataset.n/3;if(g.dataset.n>=3)g.remove();return}
+    const b=e.target.closest('[data-c]');if(!b)return;const c=+b.dataset.c,ct=L.ctl[c];
+    let v=1;if(ct.t==='t')v=vals[c]?0:1;if(ct.t==='c')v=+b.dataset.v;
+    if(ct.t!=='b'){vals[c]=v;touched[c]=now();paint(c)}
+    SFX.tap();onAct(c,v);
+  });
+  function paint(c){const el=P.querySelector(`.ctl[data-k="${c}"]`);if(!el)return;const ct=L.ctl[c];
+    if(ct.t==='t'){el.classList.toggle('on',!!vals[c]);el.querySelector('.sw span').textContent=vals[c]?'ON':'OFF';el.setAttribute('aria-pressed',vals[c]?'true':'false')}
+    if(ct.t==='c')el.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===vals[c]?'true':'false'))}
+  function build(pn){
+    P.innerHTML=pn.map(([c])=>{const ct=L.ctl[c];
+      if(ct.t==='b')return `<button class="ctl b" data-c="${c}" data-k="${c}"><span class="cap"></span><span class="nm">${esc(ct.n)}</span></button>`;
+      if(ct.t==='t')return `<button class="ctl t" data-c="${c}" data-k="${c}" aria-pressed="false"><span class="nm">${esc(ct.n)}</span><span class="sw"><i></i><span>OFF</span></span></button>`;
+      return `<div class="ctl c" data-k="${c}"><span class="nm">${esc(ct.n)}</span><div class="seg">${ct.o.map((o,i)=>`<button data-c="${c}" data-v="${i}" aria-pressed="false">${esc(o)}</button>`).join('')}</div></div>`}).join('')||'<p style="grid-column:span 2;color:#fff;text-align:center">Scrubbing in… you join at the next phase.</p>';
+    P.style.transform='';P.classList.remove('tilt');
+  }
+  function fx(f){
+    if(f.k==='goo'){const d=document.createElement('button');d.className='goo';d.type='button';d.style.top=(10+Math.random()*45)+'%';d.style.left=(Math.random()*30)+'%';
+      d.innerHTML='<svg viewBox="0 0 200 120"><path d="M20 60 Q10 20 60 22 Q90 0 130 18 Q190 14 182 60 Q196 104 140 100 Q100 122 60 104 Q4 108 20 60Z" fill="#ffd23f" opacity=".95"/><circle cx="70" cy="50" r="8" fill="#fff8" /><circle cx="140" cy="70" r="5" fill="#fff8"/></svg><span>Ten20 everywhere! Tap ×3</span>';P.appendChild(d);fxm.textContent='Someone dropped the Ten20 tube on your panel.'}
+    if(f.k==='mix'){[...P.children].forEach(ch=>ch.style.order=Math.floor(Math.random()*20));fxm.textContent='The intern "tidied up" your cables.'}
+    if(f.k==='tilt'){P.classList.add('tilt');fxm.textContent='Coffee on the keyboard! Everything is sticky.';setTimeout(()=>P.classList.remove('tilt'),8000)}
+    setTimeout(()=>{fxm.textContent=''},6000);
+  }
+  return {
+    update(view){
+      L=view.L;const s=view.pn.map(x=>x[0]).join(',')+'|'+view.L.n;
+      if(s!==sig){sig=s;vals={};build(view.pn)}
+      for(const [c,v] of view.pn){if(L.ctl[c].t==='b')continue;if(touched[c]&&now()-touched[c]<700)continue;if(vals[c]!==v){vals[c]=v;paint(c)}}
+      const ins=view.ins,txt=O.querySelector('.txt');
+      if(ins&&ins.id!==insId){const prev=insId;insId=ins.id;insEnd=now()+ins.r;insDur=ins.d;txt.textContent=ins.x;
+        if(prev!=null){O.classList.remove('flashok','flashno');void O.offsetWidth;O.classList.add(ins.ok===false?'flashno':'flashok')}}
+      if(!ins){insId=null;txt.textContent=view.idle||'Stand by…';insEnd=0}
+      const em=view.em;E.classList.toggle('hide',!em);
+      if(em&&em.id!==emId){emId=em.id;emEnd=now()+em.r;emDur=em.d;E.querySelector('.ex').textContent='ALL HANDS: '+em.x;SFX.em()}
+      if(!em)emId=null;
+      if(view.fx&&view.fx.id!==fxId){fxId=view.fx.id;fx(view.fx)}
+      pin.classList.toggle('hide',!view.hv);if(view.hv)pin.querySelector('.bm b').style.width=Math.max(0,Math.min(100,view.br))+'%';
+    },
+    frame(){const t=now();
+      O.querySelector('.timer b').style.width=insEnd?Math.max(0,(insEnd-t)/insDur*100)+'%':'0%';
+      O.classList.toggle('hot',insEnd&&insEnd-t<3000);
+      if(emId)E.querySelector('.timer b').style.width=Math.max(0,(emEnd-t)/emDur*100)+'%';
+    },
+    ok(good){O.classList.remove('flashok','flashno');void O.offsetWidth;O.classList.add(good?'flashok':'flashno')}
+  };
+}
+
+// ===================== HOST ENGINE =====================
+let G=null,lvl=+(ls.get('st-lvl')||0),code='',multi=false,hostStation=null;
+const me={name:clean(ls.get('st-name'))||rnd(NAMES),role:ls.get('st-role')||rnd(ROLES)};
+function crewOf(){return [...G.crew.values()].filter(m=>!m.gone)}
+function active(){return crewOf().filter(m=>!m.wait)}
+function newGame(keep){
+  const old=keep&&G?G.crew:null;
+  G={L:LV[lvl],ph:-1,sq:100,score:0,ok:0,miss:0,done:0,goal:1,vals:{},owner:{},em:null,st:'lobby',until:0,nextEv:0,breath:70,lowBreath:0,seq:1,crew:new Map(),S:{eyes:0,hz:0,photic:0,notch:1,sleep:0,slow:0,light:1,arte:0,sz:0,marks:[],ppr:0},stats:{fx:0,em:0,emOk:0}};
+  G.crew.set('me',{id:'me',name:me.name,role:me.role,panel:[],ins:null,fx:null,wait:false,last:0,lastB:0});
+  if(old)for(const [k,m] of old)if(k!=='me'&&!m.gone)G.crew.set(k,{...m,panel:[],ins:null,fx:null,wait:false});
+}
+function phase(){return G.L.ph[G.ph]||{n:'',tip:'',st:{}}}
+function inPh(c,p){return c.p==='*'||c.p.includes(String(p))}
+function emList(p){return G.L.em.filter(e=>e.p==='*'||String(e.p).includes(String(p)))}
+function startPhase(i){
+  G.ph=i;if(i>=G.L.ph.length)return endGame(true);
+  const P=phase();G.st='brief';G.until=now()+4200;G.done=0;G.em=null;
+  for(const m of crewOf())m.wait=false;
+  const act=active(),n=act.length;
+  const pool=G.L.ctl.filter(c=>inPh(c,i)).map(c=>c.k);
+  const must=[...new Set(emList(i).map(e=>G.L.ix[e.c]).filter(k=>k!=null&&pool.includes(k)))];
+  const per=n===1?8:Math.max(3,Math.min(6,Math.floor(pool.length/n)));
+  const rest=shuf(pool.filter(k=>!must.includes(k)));
+  const pick=shuf([...must,...rest].slice(0,per*n));
+  G.owner={};
+  act.forEach((m,j)=>{m.panel=pick.slice(j*per,(j+1)*per).sort((a,b)=>G.L.ctl[a].t.localeCompare(G.L.ctl[b].t));m.ins=null;m.panel.forEach(k=>G.owner[k]=m.id)});
+  for(const k of pick){const c=G.L.ctl[k];if(G.vals[k]==null)G.vals[k]=c.t==='c'?Math.floor(Math.random()*c.o.length):0}
+  Object.assign(G.S,{eyes:0,photic:0,sleep:0,light:1,arte:0,sz:0,ppr:0},P.st);
+  if(P.st.photic){G.S.photic=0;G.S.hz=0}
+  G.breath=70;G.goal=Math.round((n===1?7:4+2.5*n));
+  if(P.hv)G.goal+=2;
+  SFX.ph();
+}
+function insDur(m){return Math.max(6000,G.L.base-500*G.ph-150*Math.max(0,active().length-2))+(active().length===1?1500:0)}
+function taken(){const s=new Set();for(const m of active())if(m.ins)s.add(m.ins.c);if(G.em)s.add(G.em.c);return s}
+function text(c,v){const ct=G.L.ctl[c];if(ct.t==='b')return ct.i;if(ct.t==='t')return ct.i[v];return ct.i.replace('%',ct.o[v])}
+function newIns(m,ok){
+  const owned=Object.keys(G.owner).map(Number),tk=taken();
+  let cand=owned.filter(k=>!tk.has(k));if(!cand.length)cand=owned;if(!cand.length){m.ins=null;return}
+  // solo: all own; multi: ~70% someone else's
+  if(active().length>1&&Math.random()<.7){const o=cand.filter(k=>G.owner[k]!==m.id);if(o.length)cand=o}
+  const c=rnd(cand),ct=G.L.ctl[c];let v=null;
+  if(ct.t==='t')v=G.vals[c]?0:1;
+  if(ct.t==='c'){const opts=ct.o.map((_,i)=>i).filter(i=>i!==G.vals[c]);v=rnd(opts)}
+  const d=insDur(m);m.ins={id:G.seq++,c,v,x:text(c,v),end:now()+d,d,ok};
+}
+function endGame(win){
+  G.st='over';G.em=null;G.win=win;
+  for(const m of crewOf())m.ins=null;
+  G.score+=Math.round(G.sq)*10*(win?1:0);
+  G.end=report(win);SFX[win?'ph':'no']();
+  showEnd(G.end,true);
+}
+function rankOf(s){return s>4500?'Docent of Spikes':s>3200?'Överläkare':s>2200?'Specialist in Clinical Neurophysiology':s>1200?'ST-läkare':s>500?'AT-läkare':'Summer intern'}
+function report(win){
+  const L=G.L,q=G.sq,lines=[];
+  if(L.mode==='eeg'){
+    lines.push(['Background',q>70?'Well-organised, with a symmetric posterior rhythm. Gorgeous, frankly.':q>35?'Mostly interpretable, through a fog of artefacts.':'Predominantly artefact. Possibly a brain underneath.']);
+    if(G.ph>=2||!win)lines.push(['Hyperventilation',G.stats.hvOk===false?'Poor effort. The pinwheel was disappointed.':'Good effort, with the expected slowing. The pinwheel spun bravely.']);
+    if(L.ph.length>3)lines.push(['Photic stimulation',G.S.ppr?'A photoparoxysmal response was provoked. Somebody pressed STOP (eventually).':'Photic driving at several frequencies. No photoparoxysmal response.']);
+  }else{
+    lines.push(['Trend',q>70?'Continuous normal voltage with sleep-wake cycling. Lovely baby.':q>35?'Probably continuous, if you squint past the nappy changes.':'The trend is mostly a record of how often the baby was picked up.']);
+    lines.push(['Seizures',G.stats.emOk?'Saw-tooth events marked and the neonatologist paged at a civilised hour (03:40).':'None confidently identified. Check the raw EEG.']);
+  }
+  lines.push(['Technical comment',`${G.ok} orders carried out, ${G.miss} ignored, ${G.stats.emOk}/${G.stats.em} emergencies handled. ${G.stats.fx} pranks by the universe.`]);
+  lines.push(['Conclusion',win?(q>60?'Normal recording. The team deserves the last kanelbulle.':'Interpretable recording. New electrodes have been ordered.'):'Technically inadequate study. The patient gets a new appointment in 2029.']);
+  return {win,score:G.score,rank:rankOf(G.score),lvl:L.n,pt:L.pt,lines};
+}
+function onAct(mid,c,v){
+  if(!G||G.st!=='play')return;
+  const ct=G.L.ctl[c];if(!ct||G.owner[c]==null)return;
+  if(ct.t==='t')v=v?1:0;if(ct.t==='c')v=Math.max(0,Math.min(ct.o.length-1,v|0));
+  if(ct.t!=='b')G.vals[c]=v;
+  const S=G.S;
+  switch(ct.fx){case 'eyesC':S.eyes=1;break;case 'eyesO':S.eyes=0;break;case 'photic':S.photic=v;break;case 'hz':S.hz=+ct.o[v];break;case 'notch':S.notch=v;break;case 'light':S.light=v;S.sleep=v?0:1;break;case 'wake':S.sleep=0;S.wakeT=now();break;case 'mark':S.marks.push(monT);break;case 'stop':S.photic=0;S.ppr=S.ppr?2:0;break}
+  const hit=x=>x&&x.c===c&&(ct.t==='b'||G.vals[c]===x.v);
+  for(const m of active())if(hit(m.ins)){G.ok++;G.done++;G.score+=100;G.sq=Math.min(100,G.sq+3);newIns(m,true);if(m.id==='me')SFX.ok()}
+  if(hit(G.em)){G.em=null;G.stats.emOk++;G.done++;G.score+=250;G.sq=Math.min(100,G.sq+6);SFX.ok()}
+}
+function fireEvent(){
+  const act=active();if(!act.length)return;
+  const ems=emList(G.ph).filter(e=>{const k=G.L.ix[e.c];if(k==null||G.owner[k]==null||taken().has(k))return false;const ct=G.L.ctl[k];if(e.v!=null){const v=typeof e.v==='string'?ct.o.indexOf(e.v):e.v;return G.vals[k]!==v}return true});
+  if(ems.length&&Math.random()<.6&&!G.em){
+    const e=rnd(ems),k=G.L.ix[e.c],ct=G.L.ctl[k];let v=null;
+    if(ct.t!=='b')v=e.v==null?(ct.t==='t'?(G.vals[k]?0:1):0):(typeof e.v==='string'?ct.o.indexOf(e.v):e.v);
+    const d=Math.max(6500,insDur()-1500);G.em={id:G.seq++,c:k,v,x:e.x,end:now()+d,d};G.stats.em++;
+    if(/photoparoxysmal/i.test(e.x))G.S.ppr=1;
+    if(/spike|saw-tooth/i.test(e.x))G.S.spikeT=now();
+  }else{
+    const m=rnd(act);m.fx={id:G.seq++,k:rnd(['goo','mix','tilt'])};G.stats.fx++;
+  }
+}
+let lastTick=now();
+function tick(){
+  const t=now(),dt=Math.min(.5,(t-lastTick)/1000);lastTick=t;
+  if(!G)return;
+  if(G.st==='brief'&&t>G.until){G.st='play';const act=active();act.forEach((m,i)=>{newIns(m);m.ins.end+=i*700});G.nextEv=t+9000+Math.random()*6000;ov(null)}
+  if(G.st!=='play')return;
+  const P=phase();
+  for(const m of active()){
+    if(m.ins&&G.owner[m.ins.c]==null)newIns(m);
+    if(!m.ins)newIns(m);
+    if(m.ins&&t>m.ins.end){G.miss++;G.sq-=10;G.S.arte=Math.min(1,G.S.arte+.25);newIns(m,false);if(m.id==='me')SFX.no()}
+  }
+  if(G.em&&t>G.em.end){G.sq-=18;G.em=null;G.S.arte=1;SFX.no()}
+  if(G.em&&G.owner[G.em.c]==null)G.em=null;
+  if(t>G.nextEv){fireEvent();G.nextEv=t+Math.max(7000,16000-G.ph*1500-active().length*600)+Math.random()*7000}
+  if(P.hv){G.breath-=dt*(7+G.ph);G.breath=Math.max(0,Math.min(100,G.breath));
+    if(G.breath<25){G.lowBreath+=dt;G.sq-=dt*2.5;if(G.lowBreath>8)G.stats.hvOk=false}else G.lowBreath=Math.max(0,G.lowBreath-dt)}
+  G.S.arte=Math.max(0,G.S.arte-dt*.06);
+  if(G.S.sleep===0&&G.L.n==='Routine EEG'&&G.ph===1&&(!G.S.wakeT||t-G.S.wakeT>25000)&&Math.random()<dt*.03)G.S.sleep=1;
+  if(G.sq<=0){G.sq=0;return endGame(false)}
+  if(G.done>=G.goal)startPhase(G.ph+1),briefCard();
+}
+function blow(mid,n){if(!G||G.st!=='play'||!phase().hv)return;G.breath=Math.min(100,G.breath+n*Math.max(1.6,6/Math.max(1,active().length)))}
+
+// ---- host view of a member, and publishing ----
+function viewOf(m){
+  const pn=(m.panel||[]).map(k=>[k,G.vals[k]??0]);
+  const P=G.ph>=0?phase():null;
+  const r=x=>x&&{id:x.id,x:x.x,r:Math.max(0,Math.round(x.end-now())),d:x.d,ok:x.ok};
+  return {pn,ins:G.st==='play'?r(m.ins):null,em:G.st==='play'?r(G.em):null,fx:m.fx,hv:!!(P&&P.hv&&G.st==='play'),br:Math.round(G.breath),idle:G.st==='lobby'?'Waiting for the shift to start…':G.st==='brief'?'Next: '+(P?P.n:''):m.wait?'Scrubbing in…':'Stand by…'};
+}
+let lastPub=0,lastJson='';
+function publish(force){
+  if(!net||!G)return;const t=now();if(!force&&t-lastPub<130)return;lastPub=t;
+  const ps={};
+  for(const m of crewOf()){if(m.id==='me')continue;const v=viewOf(m);ps[m.id]={pn:v.pn,i:v.ins,f:v.fx,w:m.wait?1:0,id:v.idle}}
+  const P=G.ph>=0&&G.ph<G.L.ph.length?phase():null;
+  const g={lv:lvl,st:G.st,ph:G.ph,pn:P?P.n:'',tip:P?P.tip:'',np:G.L.ph.length,sq:Math.round(G.sq),pr:Math.round(protocol()*100),em:viewOf({}).em,hv:!!(P&&P.hv&&G.st==='play'),br:Math.round(G.breath),ps,end:G.st==='over'?G.end:null,sc:G.score};
+  const js=JSON.stringify(g);if(js===lastJson&&t-lastPub<1500)return;lastJson=js;
+  net.presence({host:1,g}).catch(()=>{});
+}
+function protocol(){if(!G||G.ph<0)return 0;return Math.min(1,(G.ph+Math.min(1,G.done/G.goal))/G.L.ph.length)}
+function hostPeers(ch){
+  if(!G)return;
+  for(const p of ch.peers){
+    if(p.sameTab||!p.presence||!p.presence.pl)continue;const pr=p.presence;
+    let m=G.crew.get(p.peer);
+    if(!m){m={id:p.peer,name:clean(pr.nm)||'Someone',role:ROLES.includes(pr.rl)?pr.rl:'BMA',panel:[],ins:null,fx:null,wait:G.st==='play'||G.st==='brief',last:0,lastB:+pr.b||0,gone:false};G.crew.set(p.peer,m);
+      if(Array.isArray(pr.a))for(const a of pr.a)m.last=Math.max(m.last,+a[0]||0)}
+    m.gone=false;m.name=clean(pr.nm)||m.name;
+    if(Array.isArray(pr.a))for(const a of pr.a.slice(-10)){const s=+a[0];if(s>m.last){m.last=s;onAct(m.id,+a[1],+a[2])}}
+    const b=+pr.b||0;if(b>m.lastB){blow(m.id,Math.min(10,b-m.lastB));m.lastB=b}
+  }
+  for(const p of ch.left){const m=G.crew.get(p.peer);if(m){m.gone=true;if(G.st==='lobby')G.crew.delete(p.peer);else{for(const k of m.panel)delete G.owner[k];m.panel=[]}}}
+  renderCrew();
+}
+
+// ===================== HOST UI =====================
+function renderCrew(){
+  if(!G)return;
+  $('#crew').innerHTML=crewOf().map(m=>`<li class="${m.wait?'wait':''}"><span class="badge">${esc(m.role)}</span>${esc(m.name)}${m.id==='me'?' (this screen)':''}${m.wait?' · joins next phase':''}</li>`).join('');
+}
+function briefCard(){
+  if(!G||G.st!=='brief')return;const P=phase();
+  ov(`<div class="k">${esc(G.L.n)} · phase ${G.ph+1} of ${G.L.ph.length}</div><h2>${esc(P.n)}</h2><p>${esc(P.tip)}</p>`);
+}
+function startHost(isMulti){
+  multi=isMulti;show('host');ov(null);newGame(false);
+  const L=G.L;$('#hLv').textContent=L.n;$('#ptName').textContent=L.pt+' · '+L.when;$('#ptWhy').textContent=L.why;
+  hostStation=Station($('#pan'),(c,v)=>onAct('me',c,v),()=>blow('me',1));
+  $('#lobbyCard').classList.toggle('hide',!isMulti);
+  $('#bStart').classList.remove('hide');$('#bStart').textContent='Start shift';
+  renderCrew();
+  if(isMulti){
+    code=mkCode();$('#code').textContent=code;
+    $('#netMsg').textContent='Opening the room…';
+    const open=async(n)=>{
+      code=mkCode();$('#code').textContent=code;
+      const base=shareBase(),url=base?base+'#shift-'+code:'';
+      $('#url').textContent=url||'This file is opened from disk, so phones cannot reach it. Put it on a web server (see the notes) and open it from there.';
+      try{if(url&&window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}else $('#qr').innerHTML='<span class="code">'+esc(code)+'</span>'}catch(e){$('#qr').textContent=code}
+      const ok=await connect(code,true);
+      if(ok==='taken'&&n<4)return open(n+1);
+      return ok===true;
+    };
+    open(0).then(ok=>{
+      if(!ok){$('#netMsg').textContent=inClaude()?'Could not open a multiplayer room in this view. You can still play solo on this screen.':'Could not reach the connection service (PeerJS). Check the network, or play solo on this screen.';return}
+      $('#netMsg').textContent='Room open. Phones that scan in appear here.';
+      net.onPeers(hostPeers);publish(true);
+    });
+  }else{$('#netMsg').textContent='Solo shift: every order targets your own panel.';startShift()}
+}
+function startShift(){if(!G)return;if(G.st==='over')newGame(true);startPhase(0);briefCard();$('#bStart').classList.add('hide');renderCrew()}
+function showEnd(e,isHost){
+  ov(`<div class="k">${esc(e.lvl)} · ${esc(e.pt)}</div><h2>${e.win?'Recording complete!':'Recording uninterpretable'}</h2>
+   <div class="rank">${esc(e.score)} pts · ${esc(e.rank)}</div>
+   <div class="report"><b>EEG REPORT (preliminary, unsigned)</b>${e.lines.map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</div>
+   ${isHost?`<div class="go"><button class="btn" id="bAgain">Same level again</button>${e.win&&lvl<LV.length-1?'<button class="btn alt" id="bNext">Next level</button>':''}<button class="btn alt" id="bMenu">Menu</button></div>`:'<p>Waiting for the host to start the next shift…</p>'}`);
+  if(isHost){$('#bAgain').onclick=()=>again(lvl);const n=$('#bNext');if(n)n.onclick=()=>again(lvl+1);$('#bMenu').onclick=()=>location.reload()}
+}
+function again(l){lvl=l;ls.set('st-lvl',l);newGame(true);const L=G.L;$('#hLv').textContent=L.n;$('#ptName').textContent=L.pt+' · '+L.when;$('#ptWhy').textContent=L.why;ov(null);startShift()}
+
+// ===================== MONITOR =====================
+const cv=$('#mon'),cx=cv.getContext('2d');
+const CH8=['Fp1–F3','F3–C3','C3–P3','P3–O1','Fp2–F4','F4–C4','C4–P4','P4–O2'];
+let monT=0,buf=[],col=0,W=0,H=0,pops=[],blinks=0,aeTrend=[];
+function sizeMon(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=Math.round(r.width);H=Math.round(r.height);cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);buf=CH8.map(()=>new Float32Array(Math.max(1,W)));aeTrend=[];col=0}
+new ResizeObserver(sizeMon).observe(cv);
+function sample(ch,t,S,mode){
+  const post=(ch%4)>=2,front=(ch%4)===0;let v=0;
+  const alpha=(S.eyes&&!S.sleep?1:.18)*(post?1:.35);
+  v+=alpha*Math.sin(6.283*10*t+ch)*(.65+.35*Math.sin(6.283*.25*t+ch*.3));
+  v+=.12*Math.sin(6.283*21*t+ch*2)+.08*Math.sin(6.283*17*t+ch);
+  const slow=(S.slow||0)+(S.sleep?.55:0);
+  v+=slow*(Math.sin(6.283*3*t+ch*.7)*.8+Math.sin(6.283*1.4*t+ch)*.6);
+  if(S.sleep){const sp=(t%7)<1;if(sp)v+=.45*Math.sin(6.283*13*t)*Math.sin(3.14*(t%7));const vx=t%5;if(vx<.2&&(ch%4)<3)v-=1.6*Math.sin(3.14*vx/.2)}
+  if(S.photic&&S.hz&&post)v+=.7*Math.sin(6.283*S.hz*t);
+  if(S.ppr===1){const k=(t*3)%1;v+=k<.12?-2.4*Math.sin(3.14*k/.12):.9*Math.sin(6.283*(k-.12)/.88*.5)}
+  if(S.spikeT&&now()-S.spikeT<900){const k=(now()-S.spikeT)/900;if((ch%4)<3&&ch<4)v+=k<.15?-3*Math.sin(3.14*k/.15):.8*Math.sin(3.14*(k-.15)/.85)}
+  const a=S.arte||0;
+  if(a>.1){v+=(Math.random()-.5)*a*1.4*((ch%4)===2?1.6:1);if(!S.notch)v+=Math.sin(t*2000+ch)*a*.9}
+  if(!S.notch)v+=Math.sin(t*3141)*.35;
+  if(front&&!S.eyes&&blinks>0&&blinks<1)v+=2.4*Math.sin(3.1416*blinks);
+  for(const p of pops)if(p.ch===ch)v+=p.a;
+  v+=(Math.random()-.5)*.12;
+  return v;
+}
+let colC=null,colT=0;const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function colors(){if(colC&&now()-colT<1000)return colC;colT=now();const g=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};colC={paper:g('--paper'),grid:g('--grid'),trace:g('--trace')};return colC}
+function drawMon(dt){
+  if(!W||!H)return;const S=G?G.S:{eyes:1,notch:1,arte:0,marks:[]};
+  const mode=G?G.L.mode:'eeg',cols=Math.max(1,Math.round(dt*110));
+  if(G&&G.ph>=0&&phase().hv)S.slow=Math.max(0,Math.min(1.1,(100-G.breath)/100*.4+.5*Math.min(1,G.done/Math.max(1,G.goal))));else S.slow=Math.max(0,(S.slow||0)-dt*.2);
+  if(!S.eyes&&!blinks&&Math.random()<dt*.35)blinks=.001;if(blinks){blinks+=dt*3.3;if(blinks>=1)blinks=0}
+  if(Math.random()<dt*(S.arte||0)*.6)pops.push({ch:Math.floor(Math.random()*8),a:(Math.random()<.5?-1:1)*3});
+  pops.forEach(p=>p.a*=Math.pow(.02,dt));pops=pops.filter(p=>Math.abs(p.a)>.05);
+  for(let k=0;k<cols;k++){monT+=1/110;for(let ch=0;ch<8;ch++)buf[ch][col]=sample(ch,monT,S,mode);col=(col+1)%W}
+  const C=colors();
+  cx.fillStyle=C.paper;cx.fillRect(0,0,W,H);
+  cx.strokeStyle=C.grid;cx.lineWidth=1;
+  for(let x=W-((monT*110)%110);x>0;x-=110){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}
+  const ink=C.trace;
+  if(mode==='aeeg'){
+    // trend on top, two raw channels below
+    const th=H*.55;cx.fillStyle=ink;cx.font='600 12px Rubik';cx.fillText('aEEG trend (µV)',34,16);
+    if(Math.random()<dt*6){const base=S.sz?(Math.sin(monT*.4)>.6?1.8:0):0;const lo=8+(S.arte||0)*6*Math.random()+base*6,hi=30+Math.sin(monT*.05)*8+(S.arte||0)*30*Math.random()+base*25;aeTrend.push([lo,hi]);if(aeTrend.length>W/2)aeTrend.shift()}
+    const y=u=>th-(Math.log10(1+u)/Math.log10(101))*(th-24);
+    [5,10,25,50,100].forEach(u=>{cx.strokeStyle=C.grid;cx.beginPath();cx.moveTo(0,y(u));cx.lineTo(W,y(u));cx.stroke();cx.fillStyle=ink;cx.fillText(u,4,y(u)-2)});
+    cx.fillStyle='rgba(29,63,191,.55)';aeTrend.forEach(([lo,hi],i)=>{const x=W-(aeTrend.length-i)*2;cx.fillRect(x,y(hi),2,y(lo)-y(hi))});
+    drawRaw([2,6],th+10,H-th-14,['C3–C4','P3–P4'],ink);
+  }else drawRaw([0,1,2,3,4,5,6,7],8,H-16,CH8,ink);
+  cx.strokeStyle='#ff4b3e';cx.lineWidth=2;cx.fillStyle='#ff4b3e';cx.font='700 12px Rubik';
+  S.marks=S.marks.filter(m=>monT-m<W/110);
+  for(const m of S.marks){const x=W-(monT-m)*110;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();cx.fillText('Event',x+4,14)}
+  if(G&&G.em){cx.fillStyle='rgba(255,75,62,.12)';cx.fillRect(0,0,W,H)}
+}
+function drawRaw(chs,top,h,labels,ink){
+  const lane=h/chs.length,gain=lane*.22;cx.lineWidth=1.2;cx.strokeStyle=ink;cx.fillStyle=ink;cx.font='600 11px Rubik';
+  chs.forEach((ch,i)=>{const y0=top+lane*(i+.5);cx.beginPath();
+    for(let x=0;x<W;x++){const idx=(col+x)%W;const yy=y0-buf[ch][idx]*gain;x?cx.lineTo(x,yy):cx.moveTo(x,yy)}
+    cx.stroke();cx.fillText(labels[i],6,y0-lane*.3)});
+}
+function headUI(){
+  if(!G)return;const S=G.S,hv=G.ph>=0&&phase().hv&&G.st==='play';
+  const shut=S.eyes||S.sleep;$('#eyesO').style.display=shut?'none':'';$('#eyesC').style.display=shut?'':'none';
+  $('#mouth').style.display=hv?'none':'';$('#mouthO').style.display=hv?'':'none';
+  $('#zzz').style.display=S.sleep?'':'none';
+  const bad=Math.round((1-G.sq/100)*6);[...$('#elec').children].forEach((e,i)=>e.setAttribute('fill',i<bad?'#ff4b3e':'#25c26e'));
+  const lamp=$('#lamp');if(S.photic&&S.hz){const f=Math.min(S.hz,2);lamp.style.opacity=.55+.2*Math.sin(now()/1000*6.283*f)}else lamp.style.opacity=.2;
+  lamp.style.display=G.L.mode==='eeg'?'':'none';
+}
+
+// ===================== MAIN LOOP (host) =====================
+let lastF=now();
+function hostLoop(){
+  const t=now(),dt=Math.min(.1,(t-lastF)/1000);lastF=t;
+  tick();
+  if(G){
+    drawMon(dt);headUI();
+    $('#hSq').style.width=G.sq+'%';$('#hSq').style.background=G.sq>60?'var(--ok)':G.sq>30?'var(--gel)':'var(--pink)';
+    $('#hPr').style.width=protocol()*100+'%';$('#hScore').textContent=G.score+' pts';
+    $('#hPh').textContent=G.ph<0?'Lobby':G.st==='over'?'Shift over':`Phase ${G.ph+1}/${G.L.ph.length}: ${phase().n}`;
+    const m=G.crew.get('me');if(hostStation){hostStation.update({L:G.L,...viewOf(m)});hostStation.frame()}
+    publish();
+  }
+  requestAnimationFrame(hostLoop);
+}
+
+// ===================== PLAYER =====================
+let pStation=null,acts=[],aseq=0,blows=0,hostSeen=0,lastHostG=null;
+function pPresence(){if(net)net.presence({pl:1,nm:me.name,rl:me.role,a:acts.slice(-10),b:blows}).catch(()=>{})}
+function startPlayer(c){
+  code=c.toUpperCase();show('player');
+  $('#pCodeLine').textContent='Joining shift '+code+'. Pick a name and a role.';
+  $('#pName').value=me.name;
+  $('#pRoles').innerHTML=ROLES.map(r=>`<button type="button" aria-pressed="${r===me.role}">${esc(r)}</button>`).join('');
+  $('#pRoles').onclick=e=>{const b=e.target.closest('button');if(!b)return;me.role=b.textContent;[...$('#pRoles').children].forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))};
+  $('#bScrub').onclick=async()=>{
+    me.name=clean($('#pName').value)||rnd(NAMES);ls.set('st-name',me.name);ls.set('st-role',me.role);beep([[1,.01,0]]);
+    $('#bScrub').disabled=true;$('#pMsg').textContent='Connecting…';
+    const ok=await connect(code,false);
+    if(ok!==true){$('#pMsg').textContent=inClaude()?'Could not connect. Multiplayer needs you signed in to Claude with access to this page. Try reloading.':'Could not find a host screen with code '+code+'. Check the code and that the host is still open.';$('#bScrub').disabled=false;return}
+    $('#pJoin').classList.add('hide');$('#pGame').classList.remove('hide');
+    $('#pWho').textContent=me.name+' · '+me.role;
+    pStation=Station($('#pStation'),(cc,v)=>{acts.push([++aseq,cc,v]);if(acts.length>10)acts.shift();pPresence()},()=>{blows++;pPresence()});
+    pStation.update({L:LV[0],pn:[],ins:null,em:null,fx:null,hv:false,br:0,idle:'Looking for the host screen…'});
+    net.onPeers(ch=>{
+      const me2=ch.peers.find(p=>p.sameTab);if(me2)myPeer=me2.peer;
+      const h=ch.peers.find(p=>!p.sameTab&&p.presence&&p.presence.host&&p.presence.g);
+      if(h){hostSeen=now();playerView(h.presence.g)}
+      else if(ch.left.length&&!h)pStation.update({L:LV[0],pn:[],ins:null,em:null,fx:null,hv:false,br:0,idle:'The host screen left. Waiting…'});
+    });
+    pPresence();setInterval(pPresence,2500);
+    (function f(){if(pStation)pStation.frame();requestAnimationFrame(f)})();
+  };
+}
+let lastEnd=null,lastSt='';
+function playerView(g){
+  if(!g||typeof g!=='object')return;
+  const L=LV[+g.lv]||LV[0];const mine=(g.ps&&myPeer&&g.ps[myPeer])||null;
+  $('#pPh').textContent=g.st==='lobby'?'Lobby':g.st==='over'?'Shift over':`${+g.ph+1}/${+g.np}: ${String(g.pn||'')}`;
+  $('#pSq').style.width=Math.max(0,Math.min(100,+g.sq||0))+'%';
+  const pn=mine&&Array.isArray(mine.pn)?mine.pn.filter(x=>Array.isArray(x)&&L.ctl[+x[0]]).map(x=>[+x[0],+x[1]]):[];
+  const safeI=x=>x&&typeof x==='object'?{id:+x.id,x:String(x.x||''),r:+x.r||0,d:+x.d||1,ok:x.ok}:null;
+  pStation.update({L,pn,ins:safeI(mine&&mine.i),em:safeI(g.em),fx:mine&&mine.f&&{id:+mine.f.id,k:String(mine.f.k)},hv:!!g.hv,br:+g.br||0,idle:mine?String(mine.id||'Stand by…'):(g.st==='lobby'?'You\'re in! Waiting for the host to start…':'Scrubbing in… you join at the next phase.')});
+  if(g.st==='brief'&&lastSt!=='brief'){ov(`<div class="k">${esc(L.n)} · phase ${+g.ph+1} of ${+g.np}</div><h2>${esc(g.pn)}</h2><p>${esc(g.tip)}</p>`);SFX.ph()}
+  if(g.st==='play'&&lastSt!=='play')ov(null);
+  if(g.st==='over'&&g.end&&lastSt!=='over'){const e=g.end;showEnd({win:!!e.win,score:+e.score||0,rank:String(e.rank||''),lvl:String(e.lvl||''),pt:String(e.pt||''),lines:Array.isArray(e.lines)?e.lines.slice(0,8).map(l=>[String(l[0]),String(l[1])]):[]},false)}
+  if(g.st==='lobby'&&lastSt==='over')ov(null);
+  lastSt=g.st;
+}
+
+// ===================== TITLE / BOOT =====================
+function renderLevels(){
+  $('#levels').innerHTML=LV.map((L,i)=>`<button class="lv" data-l="${i}" aria-pressed="${i===lvl}"><span class="n">Level ${i+1}</span><h3>${esc(L.n)}</h3><span class="when">${esc(L.when)} · ${esc(L.pt)}</span><p>${esc(L.ph.map(p=>p.n).join(' → '))}</p></button>`).join('');
+}
+$('#levels').onclick=e=>{const b=e.target.closest('.lv');if(!b)return;lvl=+b.dataset.l;ls.set('st-lvl',lvl);renderLevels()};
+$('#bSolo').onclick=()=>{beep([[1,.01,0]]);startHost(false)};
+$('#bHost').onclick=()=>{beep([[1,.01,0]]);startHost(true)};
+$('#bJoin').onclick=()=>{const c=$('#jCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===4)startPlayer(c)};
+$('#bStart').onclick=()=>{beep([[1,.01,0]]);startShift()};
+$('#bQuit').onclick=()=>{if(G&&G.st!=='over'&&G.ph>=0)endGame(false);else location.reload()};
+const muteBtn=$('#bMute');const setMute=()=>muteBtn.textContent=muted?'Sound off':'Sound on';setMute();
+muteBtn.onclick=()=>{muted=!muted;ls.set('st-mute',muted?'1':'0');setMute()};
+renderLevels();
+const h=location.hash.match(/^#shift-([A-Za-z0-9]{4})$/);
+if(h)startPlayer(h[1]);
+requestAnimationFrame(hostLoop);
+if(location.protocol==='file:'||location.hostname==='localhost')window.__G=()=>G;
+}
+</script>
+</body>
+</html>
